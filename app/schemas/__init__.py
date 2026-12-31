@@ -1,4 +1,9 @@
-﻿from app.schemas.common import TrustState, UserRole
+from app.schemas.common import TrustState, UserRole
+from app.schemas.comparison import (
+    ComparisonOfferResult,
+    SupplierComparisonRequest,
+    SupplierComparisonResponse,
+)
 from app.schemas.quotation import (
     QuotationConfirmRequest,
     QuotationCreate,
