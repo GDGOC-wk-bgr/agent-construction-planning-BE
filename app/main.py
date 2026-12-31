@@ -1,7 +1,7 @@
 ﻿from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import agent, comparisons, health, monitoring, quotations, suppliers
+from app.api import agent, comparisons, health, monitoring, notifications, quotations, suppliers
 from app.config import Settings
 from app.repositories.monitoring import InMemoryMonitoringRepository
 from app.repositories.quotation import InMemoryQuotationRepository
@@ -9,6 +9,7 @@ from app.repositories.supplier import InMemorySupplierRepository
 from app.services.agent import AgentService
 from app.services.comparison import ComparisonService
 from app.services.monitoring import MonitoringService
+from app.services.notification import NotificationService
 from app.services.quotation import QuotationService
 from app.services.supplier import SupplierService
 
@@ -24,6 +25,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.state.comparison_service = ComparisonService(quotation_repository, supplier_repository)
     api.state.monitoring_service = MonitoringService(monitoring_repository)
     api.state.agent_service = AgentService(monitoring_repository)
+    api.state.notification_service = NotificationService()
     api.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,
@@ -36,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(comparisons.router, prefix="/api/v1")
     api.include_router(monitoring.router, prefix="/api/v1")
     api.include_router(agent.router, prefix="/api/v1")
+    api.include_router(notifications.router, prefix="/api/v1")
     return api
 
 
