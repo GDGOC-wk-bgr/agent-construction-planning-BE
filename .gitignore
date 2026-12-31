@@ -1,24 +1,45 @@
+# Virtual environments
 .venv/
 venv/
+ENV/
+
+# Python caches & build artifacts
 __pycache__/
 *.py[cod]
+*$py.class
+*.egg-info/
+.installed.cfg
+*.egg
+dist/
+build/
+
+# Test, lint & type-check caches
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
 .coverage
 htmlcov/
+
+# Environment variables & secrets
 .env
 .env.*
 !.env.example
 *.pem
 *.key
+
+# Logs & local databases
 *.log
 *.sqlite*
 *.db
-dist/
-build/
-*.egg-info/
+
+# IDE & OS files
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Docs: keep only API guide and BE agent setup guide in Git
+docs/*
+!docs/FRONTEND_API_GUIDE.md
+!docs/agents/
+!docs/agents/agent.md

@@ -1,13 +1,33 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health
+from app.api import (
+    approvals,
+    audit,
+    auth,
+    budget,
+    catalog,
+    evaluations,
+    geo,
+    health,
+    materials,
+    projects,
+    reports,
+    workspaces,
+)
 from app.config import Settings
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or Settings()
-    api = FastAPI(title=config.app_name, version="0.1.0")
+    api = FastAPI(
+        title=config.app_name,
+        version="0.1.0",
+        description=(
+            "TenderMate Backend API — Construction Procurement, Material Intelligence, "
+            "Budget Monitoring, and Human-in-the-Loop Agent Workflow."
+        ),
+    )
     api.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,
@@ -15,6 +35,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
     )
     api.include_router(health.router, prefix="/api/v1")
+    api.include_router(auth.router, prefix="/api/v1")
+    api.include_router(workspaces.router, prefix="/api/v1")
+    api.include_router(projects.router, prefix="/api/v1")
+    api.include_router(materials.router, prefix="/api/v1")
+    api.include_router(budget.router, prefix="/api/v1")
+    api.include_router(geo.router, prefix="/api/v1")
+    api.include_router(catalog.router, prefix="/api/v1")
+    api.include_router(evaluations.router, prefix="/api/v1")
+    api.include_router(approvals.router, prefix="/api/v1")
+    api.include_router(audit.router, prefix="/api/v1")
+    api.include_router(reports.router, prefix="/api/v1")
     return api
 
 
