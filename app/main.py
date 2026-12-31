@@ -1,10 +1,11 @@
 ﻿from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health, quotations, suppliers
+from app.api import comparisons, health, quotations, suppliers
 from app.config import Settings
 from app.repositories.quotation import InMemoryQuotationRepository
 from app.repositories.supplier import InMemorySupplierRepository
+from app.services.comparison import ComparisonService
 from app.services.quotation import QuotationService
 from app.services.supplier import SupplierService
 
@@ -16,6 +17,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     quotation_repository = InMemoryQuotationRepository()
     api.state.supplier_service = SupplierService(supplier_repository)
     api.state.quotation_service = QuotationService(quotation_repository, supplier_repository)
+    api.state.comparison_service = ComparisonService(quotation_repository, supplier_repository)
     api.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,
@@ -25,6 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(health.router, prefix="/api/v1")
     api.include_router(suppliers.router, prefix="/api/v1")
     api.include_router(quotations.router, prefix="/api/v1")
+    api.include_router(comparisons.router, prefix="/api/v1")
     return api
 
 
