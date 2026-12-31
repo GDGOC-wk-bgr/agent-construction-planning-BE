@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
+    agent,
     approvals,
     audit,
     auth,
@@ -11,8 +12,11 @@ from app.api import (
     geo,
     health,
     materials,
+    monitoring,
     projects,
+    quotations,
     reports,
+    suppliers,
     workspaces,
 )
 from app.config import Settings
@@ -46,6 +50,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(approvals.router, prefix="/api/v1")
     api.include_router(audit.router, prefix="/api/v1")
     api.include_router(reports.router, prefix="/api/v1")
+    api.include_router(suppliers.router, prefix="/api/v1")
+    api.include_router(quotations.router, prefix="/api/v1")
+    api.include_router(monitoring.router, prefix="/api/v1")
+    api.include_router(agent.router, prefix="/api/v1")
     return api
 
 
