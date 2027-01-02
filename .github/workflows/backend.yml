@@ -1,0 +1,35 @@
+name: TenderMate backend
+on:
+  pull_request:
+    branches: [develop]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: test_runner
+          POSTGRES_PASSWORD: ci_test_only
+          POSTGRES_DB: tendermate_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_runner -d tendermate_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      CP_DATABASE_URL: postgresql+psycopg://test_runner:ci_test_only@127.0.0.1:5432/tendermate_test
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m ruff check app/api/auth.py app/core/deps.py app/core/security.py app/models/identity.py app/schemas/auth.py alembic/versions/d74ed1b327ac_add_session_version.py tests/test_stage1_api.py
+      - run: python -m alembic upgrade head
+      - run: python -m pytest -q
