@@ -22,6 +22,13 @@ _FIELD_LABELS: dict[str, str] = {
     "password": "Kata sandi",
     "full_name": "Nama lengkap",
     "category": "Kategori",
+    "categories": "Kategori",
+    "coverage_areas": "Area layanan",
+    "unit_price": "Harga satuan",
+    "delivery_cost": "Ongkos kirim",
+    "additional_cost": "Biaya tambahan",
+    "offered_quantity": "Jumlah penawaran",
+    "tax_rate_pct": "Tarif pajak (%)",
     "reason": "Alasan",
 }
 

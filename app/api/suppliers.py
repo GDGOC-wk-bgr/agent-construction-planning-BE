@@ -51,30 +51,42 @@ def list_suppliers(
     db: DbSession,
     q: Annotated[str | None, Query()] = None,
     area: Annotated[str | None, Query()] = None,
+    category: Annotated[str | None, Query()] = None,
     verification_status: Annotated[str | None, Query()] = None,
     trust_label: Annotated[TrustLabel | None, Query()] = None,
 ) -> list[SupplierOut]:
-    """List suppliers filtered by keyword, service area, verification, and trust label."""
+    """List suppliers filtered by keyword, service area, category, verification, and trust."""
     _ = current_user
     stmt = (
         select(Supplier)
         .options(selectinload(Supplier.products))
         .order_by(Supplier.updated_at.desc())
     )
-    if q:
-        stmt = stmt.where(Supplier.name.ilike(f"%{q.strip()}%"))
     if verification_status:
         stmt = stmt.where(Supplier.verification_status == verification_status.strip().upper())
     if trust_label is not None:
         stmt = stmt.where(Supplier.trust_label == trust_label)
 
     rows = db.scalars(stmt).all()
+    if q:
+        q_key = q.strip().casefold()
+        rows = [
+            s
+            for s in rows
+            if q_key in s.name.casefold()
+            or any(q_key in str(c).casefold() for c in (s.categories or []))
+        ]
     if area:
         area_key = area.strip().casefold()
         rows = [
             s
             for s in rows
             if any(str(a).casefold() == area_key for a in (s.coverage_areas or []))
+        ]
+    if category:
+        cat_key = category.strip().casefold()
+        rows = [
+            s for s in rows if any(cat_key in str(c).casefold() for c in (s.categories or []))
         ]
     return [SupplierOut.model_validate(s) for s in rows]
 
@@ -93,6 +105,7 @@ def create_supplier(
         contact_email=payload.contact_email.strip() if payload.contact_email else None,
         contact_phone=payload.contact_phone.strip() if payload.contact_phone else None,
         coverage_areas=[a.strip() for a in payload.coverage_areas if a.strip()],
+        categories=[c.strip() for c in payload.categories if c.strip()],
         verification_status="UNVERIFIED",
         trust_label=payload.trust_label,
     )
@@ -125,6 +138,8 @@ def update_supplier(
     updates = payload.model_dump(exclude_unset=True)
     if "coverage_areas" in updates and updates["coverage_areas"] is not None:
         updates["coverage_areas"] = [a.strip() for a in updates["coverage_areas"] if a.strip()]
+    if "categories" in updates and updates["categories"] is not None:
+        updates["categories"] = [c.strip() for c in updates["categories"] if c.strip()]
     for key, value in updates.items():
         setattr(supplier, key, value)
     db.commit()

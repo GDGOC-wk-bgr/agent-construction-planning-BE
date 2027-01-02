@@ -15,27 +15,30 @@ from app.models.enums import (
     RiskSeverity,
     TrustLabel,
 )
+from app.schemas import StrictInputModel
 
 # ---------------------------------------------------------------------------
 # FR-07: Suppliers & Products
 # ---------------------------------------------------------------------------
 
 
-class SupplierCreateRequest(BaseModel):
+class SupplierCreateRequest(StrictInputModel):
     name: str = Field(min_length=1, max_length=255)
     contact_name: str | None = Field(default=None, max_length=255)
     contact_email: str | None = Field(default=None, max_length=255)
     contact_phone: str | None = Field(default=None, max_length=60)
     coverage_areas: list[str] = Field(default_factory=list)
+    categories: list[str] = Field(default_factory=list)
     trust_label: TrustLabel = TrustLabel.USER_PROVIDED
 
 
-class SupplierUpdateRequest(BaseModel):
+class SupplierUpdateRequest(StrictInputModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     contact_name: str | None = Field(default=None, max_length=255)
     contact_email: str | None = Field(default=None, max_length=255)
     contact_phone: str | None = Field(default=None, max_length=60)
     coverage_areas: list[str] | None = None
+    categories: list[str] | None = None
 
 
 class SupplierVerifyRequest(BaseModel):
@@ -85,6 +88,7 @@ class SupplierOut(BaseModel):
     contact_email: str | None
     contact_phone: str | None
     coverage_areas: list[str]
+    categories: list[str] = Field(default_factory=list)
     verification_status: str
     trust_label: TrustLabel
     products: list[SupplierProductOut] = Field(default_factory=list)
@@ -97,7 +101,7 @@ class SupplierOut(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-class QuotationItemCreateRequest(BaseModel):
+class QuotationItemCreateRequest(StrictInputModel):
     description: str = Field(min_length=1)
     material_requirement_id: uuid.UUID | None = None
     supplier_product_id: uuid.UUID | None = None
@@ -113,12 +117,15 @@ class QuotationItemCreateRequest(BaseModel):
     trust_label: TrustLabel = TrustLabel.USER_PROVIDED
 
 
-class QuotationCreateRequest(BaseModel):
+class QuotationCreateRequest(StrictInputModel):
     supplier_id: uuid.UUID
     document_id: uuid.UUID | None = None
     currency: str = Field(default="IDR", min_length=3, max_length=3)
     valid_until: date | None = None
     terms: dict[str, Any] = Field(default_factory=dict)
+    tax_included: bool = False
+    tax_rate_pct: Decimal = Field(default=Decimal("0"), ge=0, le=100)
+    tax_note: str | None = Field(default=None, max_length=255)
     trust_label: TrustLabel = TrustLabel.USER_PROVIDED
     source_ref: str | None = Field(default=None, max_length=255)
     items: list[QuotationItemCreateRequest] = Field(min_length=1)
@@ -200,6 +207,8 @@ class ComparisonOfferOut(BaseModel):
     disqualification_reasons: list[str] = Field(default_factory=list)
     comparable_unit: bool
     unit: str
+    offered_quantity: Decimal | None = None
+    unit_price: Decimal | None = None
     subtotal: Decimal
     delivery_cost: Decimal
     additional_cost: Decimal

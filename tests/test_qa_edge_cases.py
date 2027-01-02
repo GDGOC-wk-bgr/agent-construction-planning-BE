@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -451,3 +452,133 @@ def test_qa_geo_rab_csv_budget_eval_and_approvals_edge_cases(
     assert (
         client.delete(f"/api/v1/projects/{p1}/audit-logs", headers=h_owner).status_code == 405
     )
+
+
+def test_qa_merged_supplier_quotation_and_comparison_scenario(client: TestClient):
+    """Verify QA-QUOTE-001 scenario (3.5 x 10,000 vs 200 sak need) on merged develop API."""
+    email = f"qa-quote-{uuid.uuid4().hex[:8]}@example.com"
+    headers, _ = _register(client, email, "QA Quote Tester")
+
+    pid = client.post(
+        "/api/v1/projects",
+        json={"name": "QA - Uji TenderMate 2027", "project_type": "Renovasi"},
+        headers=headers,
+    ).json()["id"]
+
+    sup = client.post(
+        "/api/v1/suppliers",
+        json={
+            "name": "QA Supplier Uji",
+            "coverage_areas": ["Jakarta"],
+            "categories": ["Semen"],
+        },
+        headers=headers,
+    )
+    assert sup.status_code == 201
+    sup_id = sup.json()["id"]
+    assert sup.json()["categories"] == ["Semen"]
+
+    # Search supplier by category keyword (?q=Semen and ?category=Semen)
+    found_q = client.get("/api/v1/suppliers?q=Semen", headers=headers).json()
+    assert any(s["id"] == sup_id for s in found_q)
+    found_cat = client.get("/api/v1/suppliers?category=Semen", headers=headers).json()
+    assert any(s["id"] == sup_id for s in found_cat)
+
+    # Negative unit_price and delivery_cost in quotation rejected (422 Indonesian)
+    neg_q = client.post(
+        f"/api/v1/projects/{pid}/quotations",
+        json={
+            "supplier_id": sup_id,
+            "items": [
+                {
+                    "description": "QA Semen",
+                    "quantity": "3.5",
+                    "unit": "sak",
+                    "unit_price": "-10000",
+                    "delivery_cost": "-5000",
+                }
+            ],
+        },
+        headers=headers,
+    )
+    assert neg_q.status_code == 422
+    assert "Harga satuan" in neg_q.json()["detail"]
+    assert "Ongkos kirim" in neg_q.json()["detail"]
+
+    # Quotation with PPN 11% calculation: 10 x 59,500 + 10,000 = 605,000 + 66,550 = 671,550
+    q_tax = client.post(
+        f"/api/v1/projects/{pid}/quotations",
+        json={
+            "supplier_id": sup_id,
+            "tax_included": False,
+            "tax_rate_pct": "11",
+            "tax_note": "PPN 11%",
+            "items": [
+                {
+                    "description": "Uji Pajak PPN",
+                    "quantity": "10",
+                    "unit": "sak",
+                    "unit_price": "59500",
+                    "delivery_cost": "10000",
+                }
+            ],
+        },
+        headers=headers,
+    )
+    assert q_tax.status_code == 201
+    assert Decimal(q_tax.json()["total_amount"]) == Decimal("671550.00")
+    assert Decimal(q_tax.json()["terms"]["tax_summary"]["tax_amount"]) == Decimal("66550.00")
+
+    # Valid quotation: 3.5 x 10,000 = 35,000 with explicit tax warning
+    q = client.post(
+        f"/api/v1/projects/{pid}/quotations",
+        json={
+            "supplier_id": sup_id,
+            "tax_included": False,
+            "tax_note": "Belum termasuk PPN 11%",
+            "items": [
+                {
+                    "description": "QA Semen",
+                    "quantity": "3.5",
+                    "unit": "sak",
+                    "unit_price": "10000",
+                    "delivery_cost": "0",
+                }
+            ],
+        },
+        headers=headers,
+    )
+    assert q.status_code == 201
+    qid = q.json()["id"]
+    assert q.json()["total_amount"] == "35000.00"
+    assert "Belum termasuk PPN 11%" in q.json()["terms"]["tax_summary"]["warning"]
+
+    # Confirm quotation so status becomes VALID
+    assert (
+        client.post(
+            f"/api/v1/projects/{pid}/quotations/{qid}/confirm", headers=headers
+        ).status_code
+        == 200
+    )
+
+    # Compare against 200 sak requirement -> must be in ineligible_offers, subtotal 35000.00
+    comp = client.post(
+        f"/api/v1/projects/{pid}/comparisons/suppliers",
+        json={
+            "description_query": "QA Semen",
+            "required_quantity": "200",
+            "required_unit": "sak",
+            "require_document": False,
+        },
+        headers=headers,
+    )
+    assert comp.status_code == 200
+    cdata = comp.json()
+    assert len(cdata["eligible_offers"]) == 0
+    assert len(cdata["ineligible_offers"]) == 1
+    offer = cdata["ineligible_offers"][0]
+    assert offer["eligible"] is False
+    assert Decimal(offer["offered_quantity"]) == Decimal("3.5")
+    assert Decimal(offer["unit_price"]) == Decimal("10000.00")
+    assert Decimal(offer["subtotal"]) == Decimal("35000.00")
+    assert any("kurang dari kebutuhan" in r for r in offer["disqualification_reasons"])
