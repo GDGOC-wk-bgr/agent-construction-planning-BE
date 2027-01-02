@@ -27,12 +27,12 @@ Authorization: Bearer <access_token>
 | `GET` | `/auth/me` | Profil user aktif + daftar `workspaces` yang diikuti. |
 | `PATCH` | `/auth/me` | Kirim hanya `full_name` (1–255 karakter). Mengembalikan user terbaru. |
 | `POST` | `/auth/me/password` | Kirim `current_password` dan `new_password` (8–128 karakter). Ganti token lokal dengan `access_token` dari respons. Semua token lama akun ini kedaluwarsa. Kata sandi lama salah menghasilkan HTTP 400. |
-
-Untuk rilis Pengaturan, jalankan `python -m alembic upgrade head` pada database aplikasi sebelum memulai API. Akun lama tetap bisa masuk.
 | `POST` | `/workspaces` | Buat workspace organisasi kontraktor (`name`, `slug`). Pembuat otomatis menjadi `OWNER`. |
 | `GET` | `/workspaces` | Daftar workspace milik user saat ini (terisolasi per keanggotaan). |
 | `GET` | `/workspaces/{org_id}/members` | Daftar anggota workspace. |
 | `POST` | `/workspaces/{org_id}/members` | Tambah anggota berdasarkan `email` + `role` (`OWNER`, `ADMIN`, `MEMBER`). |
+
+Untuk rilis Pengaturan, jalankan `python -m alembic upgrade head` pada database aplikasi sebelum memulai API. Akun lama tetap bisa masuk.
 
 ---
 
