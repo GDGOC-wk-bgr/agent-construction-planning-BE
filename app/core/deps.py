@@ -46,6 +46,13 @@ def get_current_user(
             detail="User account not found or inactive.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    # Tokens issued before the migration remain valid until the first password change.
+    if payload.get("sv", 0) != user.session_version:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sesi telah berakhir. Silakan masuk kembali.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 

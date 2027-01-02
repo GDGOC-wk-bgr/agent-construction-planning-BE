@@ -6,6 +6,8 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.models.identity import Organization, OrganizationMember, User
 from app.schemas.auth import (
     LoginRequest,
+    PasswordChangeRequest,
+    ProfileUpdateRequest,
     RegisterRequest,
     TokenResponse,
     UserOut,
@@ -14,6 +16,11 @@ from app.schemas.auth import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Auth & Profile (FR-01)"])
+
+
+def _issue_token(user: User) -> TokenResponse:
+    token = create_access_token(user.id, user.email, session_version=user.session_version)
+    return TokenResponse(access_token=token, user=UserOut.model_validate(user))
 
 
 @router.post(
@@ -42,8 +49,7 @@ def register(payload: RegisterRequest, db: DbSession) -> TokenResponse:
     db.commit()
     db.refresh(user)
 
-    token = create_access_token(user.id, user.email)
-    return TokenResponse(access_token=token, user=UserOut.model_validate(user))
+    return _issue_token(user)
 
 
 @router.post(
@@ -67,8 +73,7 @@ def login(payload: LoginRequest, db: DbSession) -> TokenResponse:
             detail="User account is inactive.",
         )
 
-    token = create_access_token(user.id, user.email)
-    return TokenResponse(access_token=token, user=UserOut.model_validate(user))
+    return _issue_token(user)
 
 
 @router.get(
@@ -100,3 +105,38 @@ def get_me(
         for org, role in rows
     ]
     return UserProfileOut(user=UserOut.model_validate(current_user), workspaces=workspaces)
+
+
+@router.patch("/me", response_model=UserOut, summary="Update my display name")
+def update_me(
+    payload: ProfileUpdateRequest, current_user: CurrentUser, db: DbSession
+) -> UserOut:
+    current_user.full_name = payload.full_name
+    db.commit()
+    db.refresh(current_user)
+    return UserOut.model_validate(current_user)
+
+
+@router.post("/me/password", response_model=TokenResponse, summary="Change my password")
+def change_password(
+    payload: PasswordChangeRequest, current_user: CurrentUser, db: DbSession
+) -> TokenResponse:
+    """Rotate this account's sessions and return a fresh login to the current client."""
+    version = current_user.session_version
+    db.refresh(current_user, with_for_update=True)
+    if current_user.session_version != version or not current_user.is_active:
+        raise HTTPException(
+            status_code=401, detail="Sesi telah berakhir. Silakan masuk kembali."
+        )
+    current = payload.current_password.get_secret_value()
+    new = payload.new_password.get_secret_value()
+    if not verify_password(current, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Kata sandi saat ini salah.")
+    if new == current or not new.strip():
+        raise HTTPException(status_code=400, detail="Gunakan kata sandi baru yang berbeda.")
+
+    current_user.password_hash = hash_password(new)
+    current_user.session_version += 1
+    response = _issue_token(current_user)
+    db.commit()
+    return response

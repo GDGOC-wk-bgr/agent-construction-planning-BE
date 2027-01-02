@@ -305,3 +305,51 @@ def test_indonesian_validation_error_and_coordinate_pair(client: TestClient):
     )
     assert partial_geo.status_code == 422
     assert "berpasangan" in partial_geo.json()["detail"]
+
+
+def test_personal_settings(client: TestClient):
+    email = f"settings-{uuid.uuid4().hex}@example.test"
+    owner = _register_and_headers(client, email)
+    other = _register_and_headers(client, f"other-{email}", "Fajar")
+    path = "/api/v1/auth/me"
+    password = path + "/password"
+    assert client.patch(path, json={"full_name": "Fajar"}).status_code == 401
+    assert client.post(password, json={}).status_code == 401
+    for invalid in [
+        {"full_name": "  "},
+        {"full_name": "x" * 256},
+        {"full_name": "Daffa", "is_active": False},
+        {"full_name": "Daffa", "email": "other@example.test"},
+    ]:
+        assert client.patch(path, headers=owner, json=invalid).status_code == 422
+    profile = client.patch(path, headers=owner, json={"full_name": "  Daffa  "})
+    assert profile.status_code == 200
+    assert profile.json()["full_name"] == "Daffa"
+    assert "password_hash" not in profile.json()
+    assert client.get(path, headers=other).json()["user"]["full_name"] == "Fajar"
+
+    old, new = "secret-password", "new test phrase 42"
+    for current, replacement, code in [
+        ("wrong", new, 400),
+        (old, old, 400),
+        (old, "        ", 400),
+        (old, "short", 422),
+        (old, "x" * 129, 422),
+        (old, new, 200),
+    ]:
+        response = client.post(
+            password,
+            headers=owner,
+            json={"current_password": current, "new_password": replacement},
+        )
+        assert response.status_code == code
+    fresh = {"Authorization": "Bearer " + response.json()["access_token"]}
+    assert client.get(path, headers=owner).status_code == 401
+    assert client.get(path, headers=fresh).json()["user"]["full_name"] == "Daffa"
+    assert client.get(path, headers=other).status_code == 200
+    login = "/api/v1/auth/login"
+    assert client.post(login, json={"email": email, "password": old}).status_code == 401
+    signed_in = client.post(login, json={"email": email, "password": new})
+    assert signed_in.status_code == 200
+    again = {"Authorization": "Bearer " + signed_in.json()["access_token"]}
+    assert client.get(path, headers=again).json()["user"]["full_name"] == "Daffa"

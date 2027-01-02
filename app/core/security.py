@@ -52,6 +52,8 @@ def create_access_token(
     user_id: uuid.UUID,
     email: str,
     settings: Settings | None = None,
+    *,
+    session_version: int = 0,
 ) -> str:
     """Create a signed JWT access token for an authenticated user."""
     config = settings or Settings()
@@ -59,6 +61,7 @@ def create_access_token(
     payload = {
         "sub": str(user_id),
         "email": email,
+        "sv": session_version,
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=config.access_token_expire_minutes)).timestamp()),
     }
