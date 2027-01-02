@@ -2,12 +2,13 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.models.enums import ProjectRole, ProjectStatus
+from app.schemas import StrictInputModel
 
 
-class ProjectLocationInput(BaseModel):
+class ProjectLocationInput(StrictInputModel):
     address: str = Field(..., min_length=3)
     city: str | None = Field(default=None, max_length=120)
     province: str | None = Field(default=None, max_length=120)
@@ -15,6 +16,14 @@ class ProjectLocationInput(BaseModel):
     latitude: Decimal | None = Field(default=None, ge=-90, le=90)
     longitude: Decimal | None = Field(default=None, ge=-180, le=180)
     source: str | None = Field(default="USER_PROVIDED", max_length=120)
+
+    @model_validator(mode="after")
+    def validate_coordinate_pair(self) -> "ProjectLocationInput":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError(
+                "Lintang (latitude) dan bujur (longitude) harus diisi berpasangan."
+            )
+        return self
 
 
 class ProjectLocationOut(BaseModel):
@@ -31,7 +40,7 @@ class ProjectLocationOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class ProjectCreateRequest(BaseModel):
+class ProjectCreateRequest(StrictInputModel):
     name: str = Field(..., min_length=2, max_length=255)
     project_type: str = Field(..., min_length=2, max_length=100)
     organization_id: uuid.UUID | None = None
@@ -42,7 +51,7 @@ class ProjectCreateRequest(BaseModel):
     location: ProjectLocationInput | None = None
 
 
-class ProjectUpdateRequest(BaseModel):
+class ProjectUpdateRequest(StrictInputModel):
     name: str | None = Field(default=None, min_length=2, max_length=255)
     project_type: str | None = Field(default=None, min_length=2, max_length=100)
     status: ProjectStatus | None = None
@@ -70,7 +79,7 @@ class ProjectOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class ProjectMemberUpsertRequest(BaseModel):
+class ProjectMemberUpsertRequest(StrictInputModel):
     email: str = Field(..., min_length=3, max_length=255)
     role: ProjectRole = ProjectRole.VIEWER
 

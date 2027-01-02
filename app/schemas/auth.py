@@ -4,9 +4,10 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from app.models.enums import OrgRole, PersonaType
+from app.schemas import StrictInputModel
 
 
-class RegisterRequest(BaseModel):
+class RegisterRequest(StrictInputModel):
     email: str = Field(..., min_length=3, max_length=255)
     full_name: str = Field(..., min_length=1, max_length=255)
     password: str = Field(..., min_length=6, max_length=128)
@@ -35,7 +36,7 @@ class TokenResponse(BaseModel):
     user: UserOut
 
 
-class WorkspaceCreateRequest(BaseModel):
+class WorkspaceCreateRequest(StrictInputModel):
     name: str = Field(..., min_length=2, max_length=255)
     slug: str = Field(..., min_length=2, max_length=120, pattern=r"^[a-z0-9-]+$")
 
@@ -49,7 +50,7 @@ class WorkspaceOut(BaseModel):
     created_at: datetime
 
 
-class WorkspaceMemberAddRequest(BaseModel):
+class WorkspaceMemberAddRequest(StrictInputModel):
     email: str = Field(..., min_length=3, max_length=255)
     role: OrgRole = OrgRole.MEMBER
 

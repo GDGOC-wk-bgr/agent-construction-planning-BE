@@ -458,7 +458,7 @@ async def preview_rab_csv(
     if not rows:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="CSV file contains no data rows.",
+            detail="File CSV tidak memiliki baris data.",
         )
     return _validate_rab_rows(rows, mapping)
 

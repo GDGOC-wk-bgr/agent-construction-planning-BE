@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
@@ -16,6 +17,7 @@ from app.api import (
     workspaces,
 )
 from app.config import Settings
+from app.core.exceptions import validation_exception_handler
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -28,6 +30,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Budget Monitoring, and Human-in-the-Loop Agent Workflow."
         ),
     )
+    api.add_exception_handler(RequestValidationError, validation_exception_handler)
     api.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,

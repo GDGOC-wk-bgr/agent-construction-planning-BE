@@ -6,9 +6,10 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from app.models.enums import ActionClass, ActionStatus, ApprovalStatus, ProjectRole
+from app.schemas import StrictInputModel
 
 
-class ApprovalCreateRequest(BaseModel):
+class ApprovalCreateRequest(StrictInputModel):
     action_type: str = Field(..., min_length=2, max_length=80)
     action_class: ActionClass = ActionClass.EXTERNAL_COMMITMENT
     required_role: ProjectRole = ProjectRole.OWNER

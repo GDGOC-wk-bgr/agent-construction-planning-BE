@@ -5,9 +5,10 @@ from decimal import Decimal
 from pydantic import BaseModel, Field
 
 from app.models.enums import TransactionType
+from app.schemas import StrictInputModel
 
 
-class BudgetItemCreateRequest(BaseModel):
+class BudgetItemCreateRequest(StrictInputModel):
     material_requirement_id: uuid.UUID | None = None
     category: str = Field(..., min_length=1, max_length=120)
     item_name: str = Field(..., min_length=1, max_length=255)
@@ -45,7 +46,7 @@ class BudgetOverviewOut(BaseModel):
     items: list[BudgetItemOut]
 
 
-class TransactionCreateRequest(BaseModel):
+class TransactionCreateRequest(StrictInputModel):
     budget_item_id: uuid.UUID
     purchase_order_id: uuid.UUID | None = None
     transaction_type: TransactionType

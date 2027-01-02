@@ -6,9 +6,10 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from app.models.enums import TrustLabel
+from app.schemas import StrictInputModel
 
 
-class MaterialRequirementCreate(BaseModel):
+class MaterialRequirementCreate(StrictInputModel):
     material_id: uuid.UUID | None = None
     name: str = Field(..., min_length=1, max_length=255)
     category: str = Field(..., min_length=1, max_length=120)
@@ -23,7 +24,7 @@ class MaterialRequirementCreate(BaseModel):
     link_to_budget: bool = True
 
 
-class MaterialRequirementUpdate(BaseModel):
+class MaterialRequirementUpdate(StrictInputModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     category: str | None = Field(default=None, min_length=1, max_length=120)
     function_purpose: str | None = None
