@@ -21,6 +21,7 @@ class CandidateInput(BaseModel):
     quotation_item_id: uuid.UUID | None = None
     label: str | None = None
     unit_price: Decimal | None = Field(default=None, ge=0)
+    offered_quantity: Decimal | None = Field(default=None, gt=0)
     delivery_days: int | None = Field(default=None, ge=0)
     warranty_months: int | None = Field(default=None, ge=0)
     geo_fit_score: Decimal | None = Field(default=None, ge=0, le=100)

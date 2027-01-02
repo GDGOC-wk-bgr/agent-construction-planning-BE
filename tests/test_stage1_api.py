@@ -278,6 +278,35 @@ def test_fr04_fr05_fr12_materials_rab_and_budget_reconciliation(client: TestClie
     assert updated_semen["remaining_amount"] == "0.00"
 
 
+def test_indonesian_validation_error_and_coordinate_pair(client: TestClient):
+    headers = _register_and_headers(client, f"val-{uuid.uuid4().hex[:8]}@example.com")
+
+    # Short name & negative budget -> Indonesian 422 with field errors
+    bad_proj = client.post(
+        "/api/v1/projects",
+        json={"name": "A", "project_type": "Renovasi", "total_budget": "-1000"},
+        headers=headers,
+    )
+    assert bad_proj.status_code == 422
+    body = bad_proj.json()
+    assert "minimal 2 karakter" in body["detail"]
+    assert any(e["field"] == "name" for e in body["errors"])
+    assert any(e["field"] == "total_budget" for e in body["errors"])
+
+    # Partial coordinates (latitude without longitude) -> rejected
+    partial_geo = client.post(
+        "/api/v1/projects",
+        json={
+            "name": "Proyek Uji Koordinat",
+            "project_type": "Renovasi",
+            "location": {"address": "Jl. Merdeka, Bogor", "latitude": "-6.9"},
+        },
+        headers=headers,
+    )
+    assert partial_geo.status_code == 422
+    assert "berpasangan" in partial_geo.json()["detail"]
+
+
 def test_personal_settings(client: TestClient):
     email = f"settings-{uuid.uuid4().hex}@example.test"
     owner = _register_and_headers(client, email)

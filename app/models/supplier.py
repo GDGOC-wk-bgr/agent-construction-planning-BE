@@ -19,6 +19,9 @@ class Supplier(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     contact_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     contact_phone: Mapped[str | None] = mapped_column(String(60), nullable=True)
     coverage_areas: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    categories: Mapped[list] = mapped_column(
+        JSONB, default=list, server_default="[]", nullable=False
+    )
     verification_status: Mapped[str] = mapped_column(
         String(60),
         default="UNVERIFIED",

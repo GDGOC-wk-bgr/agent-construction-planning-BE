@@ -93,7 +93,7 @@ def create_project(
     ):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="target_end_date cannot be earlier than start_date.",
+            detail="Tanggal selesai tidak boleh lebih awal dari tanggal mulai.",
         )
 
     project = Project(
@@ -262,7 +262,7 @@ def update_project(
     ):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="target_end_date cannot be earlier than start_date.",
+            detail="Tanggal selesai tidak boleh lebih awal dari tanggal mulai.",
         )
 
     db.commit()

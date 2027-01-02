@@ -122,7 +122,7 @@ def create_quotation(
     terms = dict(payload.terms)
     unknown_delivery_items: list[str] = []
     any_needs_review = False
-    total_amount = Decimal("0")
+    total_before_tax = Decimal("0")
 
     quotation = Quotation(
         project_id=project_id,
@@ -158,7 +158,7 @@ def create_quotation(
             unknown_delivery_items.append(raw_item.description)
         subtotal = raw_item.quantity * raw_item.unit_price
         total_landed = subtotal + delivery_cost + raw_item.additional_cost
-        total_amount += total_landed
+        total_before_tax += total_landed
 
         db.add(
             QuotationItem(
@@ -183,9 +183,29 @@ def create_quotation(
             )
         )
 
-    quotation.total_amount = total_amount
+    tax_amount = Decimal("0")
+    if not payload.tax_included and payload.tax_rate_pct > 0:
+        tax_amount = (total_before_tax * payload.tax_rate_pct / Decimal("100")).quantize(
+            Decimal("0.01")
+        )
+    quotation.total_amount = total_before_tax + tax_amount
+
+    tax_summary: dict[str, object] = {
+        "tax_included": payload.tax_included,
+        "tax_rate_pct": str(payload.tax_rate_pct),
+        "tax_amount": str(tax_amount),
+        "tax_note": payload.tax_note,
+    }
+    if not payload.tax_included and payload.tax_rate_pct == 0:
+        tax_summary["warning"] = (
+            f"Total belum termasuk pajak ({payload.tax_note})."
+            if payload.tax_note
+            else "Total belum termasuk pajak (PPN belum dihitung)."
+        )
+    updated_terms: dict[str, object] = {**terms, "tax_summary": tax_summary}
     if unknown_delivery_items:
-        quotation.terms = {**terms, "unknown_delivery_items": unknown_delivery_items}
+        updated_terms["unknown_delivery_items"] = unknown_delivery_items
+    quotation.terms = updated_terms
     today = datetime.now(UTC).date()
     if payload.valid_until is not None and payload.valid_until < today:
         quotation.status = QuotationStatus.EXPIRED
@@ -328,6 +348,8 @@ def compare_suppliers(
                 disqualification_reasons=disq,
                 comparable_unit=comparable_unit,
                 unit=item.unit,
+                offered_quantity=item.quantity,
+                unit_price=item.unit_price,
                 subtotal=subtotal,
                 delivery_cost=item.delivery_cost,
                 additional_cost=additional_cost,

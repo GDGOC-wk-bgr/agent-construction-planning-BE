@@ -74,10 +74,20 @@ def _check_eligibility(
         if not any(t.evidence_document_id is not None for t in material.tests):
             unknowns.append("test_evidence_document")
 
-    # Check unit compatibility if quotation item provided
+    # Check unit & quantity compatibility
     if quote_item is not None and quote_item.unit.lower() != req.unit.lower():
         failures.append(
-            f"Unit mismatch: requirement uses '{req.unit}', quotation uses '{quote_item.unit}'."
+            f"Satuan tidak cocok: kebutuhan '{req.unit}', penawaran '{quote_item.unit}'."
+        )
+    offered_qty = (
+        candidate.offered_quantity
+        if candidate.offered_quantity is not None
+        else (quote_item.quantity if quote_item is not None else None)
+    )
+    if offered_qty is not None and offered_qty < req.quantity:
+        failures.append(
+            f"Jumlah penawaran ({offered_qty} {req.unit}) kurang dari "
+            f"kebutuhan ({req.quantity} {req.unit})."
         )
 
     # Check geo profile unknowns
