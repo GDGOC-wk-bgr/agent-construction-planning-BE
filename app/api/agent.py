@@ -25,6 +25,7 @@ from app.schemas.procurement_ext import (
     NotificationDispatchRequest,
     NotificationResultOut,
 )
+from app.services.llm import LlmClient
 
 router = APIRouter(
     prefix="/projects/{project_id}",
@@ -64,6 +65,17 @@ def investigate_and_plan(
         else None
     )
 
+    llm_result = LlmClient().summarize_investigation(
+        material_name=payload.material_name,
+        quantity=str(payload.quantity),
+        old_unit_price=str(payload.old_unit_price),
+        new_unit_price=str(payload.new_unit_price),
+        price_delta_per_unit=str(delta),
+        total_cost_impact=str(total_impact),
+        budget_impact_pct=budget_pct,
+        source_ref=payload.source_ref,
+    )
+
     run = AgentRun(
         project_id=project_id,
         trigger_type="USER_OR_EVENT",
@@ -78,6 +90,11 @@ def investigate_and_plan(
             "price_delta_per_unit": str(delta),
             "total_cost_impact": str(total_impact),
             "budget_impact_pct": budget_pct,
+            "llm_summary": llm_result.content,
+            "llm_model": llm_result.model,
+            "llm_latency_ms": llm_result.latency_ms,
+            "llm_used_fallback": llm_result.used_fallback,
+            "llm_error": llm_result.error,
             "assumptions": [
                 "Perhitungan dilakukan deterministik di backend.",
                 "Belum mencakup ongkir atau biaya tambahan yang belum diketahui.",

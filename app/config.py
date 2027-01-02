@@ -17,3 +17,7 @@ class Settings(BaseSettings):
     database_echo: bool = False
     secret_key: str = "dev-only-change-me-in-production-32bytes"
     access_token_expire_minutes: int = 480
+    llm_base_url: str = "https://je.jerouter.web.id/v1"
+    llm_api_key: str = ""
+    llm_model: str = "auto"
+    llm_timeout_seconds: float = 30.0
